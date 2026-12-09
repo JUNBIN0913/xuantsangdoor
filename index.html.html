@@ -1,0 +1,2257 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>歡唱DOOR | BOYNEXTDOOR 線上KTV系統</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts (Inter + Noto Sans TC) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- 引入 FontAwesome 圖示庫 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- 引入 QRCode.js 生成掃碼點歌二維碼 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- 引入 YouTube IFrame API -->
+    <script src="https://www.youtube.com/iframe_api"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+                    },
+                    colors: {
+                        bnd: {
+                            blue: '#0055FF',
+                            light: '#EBF2FF',
+                            dark: '#0A1128',
+                            accent: '#FF4D6D'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* 自訂捲軸樣式，提升整體質感 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* 手機遙控器按鈕按壓回饋 */
+        .remote-btn:active {
+            transform: scale(0.95);
+        }
+        /* 閒置超過30秒自動全螢幕樣式 */
+        body.auto-fullscreen-active {
+            overflow: hidden !important;
+            background-color: #000000 !important;
+        }
+        body.auto-fullscreen-active #main-header {
+            display: none !important;
+        }
+        body.auto-fullscreen-active #yt-player-wrapper {
+            position: fixed !important;
+            inset: 0 !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            padding-top: 0 !important;
+            z-index: 9999 !important;
+            background-color: #000000 !important;
+        }
+        body.auto-fullscreen-active #yt-player-container,
+        body.auto-fullscreen-active #yt-player {
+            width: 100% !important;
+            height: 100% !important;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col selection:bg-bnd-blue selection:text-white">
+
+    <!-- ==================== 頂部導覽列 (一般網頁端顯示) ==================== -->
+    <header id="main-header" class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-wrap items-center justify-between py-3 gap-3">
+                <!-- 左側：還原附圖手繪粗體風格 BOYNEXTDOOR SVG Logo + 歡唱DOOR 品牌識別 -->
+                <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('frontend')">
+                    <div class="bg-white border-2 border-slate-900 px-3 py-1.5 rounded-xl shadow-[3px_3px_0px_#0f172a] flex items-center">
+                        <svg viewBox="0 0 650 86" class="h-6 sm:h-7 w-auto" aria-label="BOYNEXTDOOR Logo">
+                            <g fill="#0A0A0A" stroke="#0A0A0A" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+                                <!-- B -->
+                                <path d="M12,12 L34,11 C46,11 52,18 51,28 C50,35 45,39 39,41 C48,43 54,50 53,61 C52,72 44,76 31,76 L11,76 Z M24,23 L24,36 L33,36 C38,36 40,33 40,29 C40,25 37,23 32,23 Z M24,47 L24,64 L34,64 C40,64 42,61 42,55 C42,50 39,47 33,47 Z"/>
+                                <!-- O -->
+                                <path d="M84,11 C103,10 114,24 114,44 C114,64 102,77 83,77 C64,77 54,63 54,44 C54,24 65,11 84,11 Z M84,23 C73,23 67,32 67,44 C67,56 73,65 84,65 C95,65 101,56 101,44 C101,32 95,23 84,23 Z"/>
+                                <!-- Y -->
+                                <path d="M115,12 L129,11 L143,35 L157,11 L170,12 L149,47 L149,76 L136,76 L136,47 Z"/>
+                                <!-- N -->
+                                <path d="M176,76 L176,12 L189,12 L214,52 L214,12 L227,12 L227,76 L215,76 L189,35 L189,76 Z"/>
+                                <!-- E -->
+                                <path d="M238,12 L278,11 L278,24 L251,24 L251,37 L273,37 L273,49 L251,49 L251,63 L279,63 L279,76 L238,76 Z"/>
+                                <!-- X -->
+                                <path d="M285,12 L300,12 L314,33 L328,12 L342,12 L322,43 L344,76 L329,76 L314,53 L299,76 L284,76 L306,43 Z"/>
+                                <!-- T -->
+                                <path d="M346,12 L394,12 L394,25 L377,25 L377,76 L363,76 L363,25 L346,25 Z"/>
+                                <!-- D -->
+                                <path d="M401,12 L424,12 C444,12 455,24 455,44 C455,64 444,76 424,76 L401,76 Z M414,24 L414,64 L424,64 C436,64 442,56 442,44 C442,31 436,24 424,24 Z"/>
+                                <!-- O -->
+                                <path d="M491,11 C510,10 521,24 521,44 C521,64 509,77 490,77 C471,77 461,63 461,44 C461,24 472,11 491,11 Z M491,23 C480,23 474,32 474,44 C474,56 480,65 491,65 C502,65 508,56 508,44 C508,32 502,23 491,23 Z"/>
+                                <!-- O -->
+                                <path d="M557,11 C576,10 587,24 587,44 C587,64 575,77 556,77 C537,77 527,63 527,44 C527,24 538,11 557,11 Z M557,23 C546,23 540,32 540,44 C540,56 546,65 557,65 C568,65 574,56 574,44 C574,32 568,23 557,23 Z"/>
+                                <!-- R -->
+                                <path d="M596,12 L620,12 C634,12 642,19 642,31 C642,41 636,47 627,49 L644,76 L629,76 L614,51 L609,51 L609,76 L596,76 Z M609,23 L609,40 L619,40 C626,40 629,37 629,31 C629,26 626,23 619,23 Z"/>
+                            </g>
+                        </svg>
+                    </div>
+                    <div class="flex items-center">
+                        <span class="bg-bnd-blue text-white text-xs sm:text-sm font-black px-2.5 py-1 rounded-lg tracking-wider shadow-xs">歡唱DOOR</span>
+                    </div>
+                </div>
+
+                <!-- 右側：模式切換按鈕 (點歌 / 掃碼點歌 / 切歌 / 說明 / 後臺) -->
+                <nav class="flex items-center gap-1.5 sm:gap-2 bg-slate-100 p-1 rounded-xl border border-slate-200">
+                    <button onclick="switchTab('frontend')" id="btn-tab-frontend" class="tab-btn px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition-all bg-white text-bnd-blue shadow-sm flex items-center gap-1.5">
+                        <i class="fa-solid fa-microphone-lines"></i>
+                        <span>點歌</span>
+                    </button>
+                    <button onclick="openQrModal()" class="px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition-all bg-amber-400 hover:bg-amber-300 text-slate-950 active:scale-95 flex items-center gap-1.5 shadow-xs">
+                        <i class="fa-solid fa-qrcode"></i>
+                        <span>掃碼點歌</span>
+                    </button>
+                    <button onclick="playNextSong()" class="px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-700 hover:text-bnd-accent hover:bg-white active:scale-95 flex items-center gap-1.5">
+                        <i class="fa-solid fa-forward-step text-bnd-accent"></i>
+                        <span>切歌</span>
+                    </button>
+                    <button onclick="openInfoModal()" class="px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-700 hover:text-bnd-blue hover:bg-white active:scale-95 flex items-center gap-1.5">
+                        <i class="fa-solid fa-circle-info text-bnd-blue"></i>
+                        <span>說明</span>
+                    </button>
+                    <button onclick="requestBackendAccess()" id="btn-tab-backend" class="tab-btn px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+                        <i class="fa-solid fa-lock"></i>
+                        <span>後臺</span>
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== 主內容區域 ==================== -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ==================== 1. 點歌介面 (雙欄佈局) ==================== -->
+        <section id="view-frontend" class="space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+                <!-- 左側欄：YouTube KTV 播放器與待播清單 (佔 7 欄) -->
+                <div class="lg:col-span-7 space-y-4">
+                    <!-- 播放器外框 -->
+                    <div class="bg-slate-950 rounded-3xl overflow-hidden shadow-xl border border-slate-800">
+                        <!-- 16:9 響應式 YouTube 容器 -->
+                        <div id="yt-player-wrapper" class="relative w-full pt-[56.25%] bg-black">
+                            <div id="yt-player-container" class="absolute inset-0 w-full h-full">
+                                <div id="yt-player"></div>
+                            </div>
+                            <!-- 全螢幕模式下的提示與喚醒遮罩 (攔截滑鼠移動與觸控以退出全螢幕) -->
+                            <div id="fullscreen-wake-overlay" class="hidden fixed inset-0 z-[10000] bg-transparent cursor-pointer">
+                                <div class="absolute bottom-6 left-1/2 -translate-x-1/2 bg-slate-950/75 text-white/90 text-xs font-bold px-4 py-2 rounded-full border border-white/15 backdrop-blur-xs pointer-events-none">
+                                    目前為自動全螢幕歡唱模式 · 移動滑鼠或輕觸螢幕即可返回點歌介面
+                                </div>
+                            </div>
+                            <!-- 尚未播歌時的待機畫面 -->
+                            <div id="player-placeholder" class="absolute inset-0 bg-gradient-to-br from-slate-900 via-bnd-dark to-blue-950 flex flex-col items-center justify-center text-white p-6 text-center">
+                                <div class="w-16 h-16 rounded-2xl bg-bnd-blue/20 border border-bnd-blue/40 flex items-center justify-center mb-3 animate-pulse">
+                                    <i class="fa-solid fa-music text-2xl text-blue-400"></i>
+                                </div>
+                                <h3 class="text-lg sm:text-xl font-black tracking-wide">歡唱DOOR 準備就緒</h3>
+                                <p class="text-xs sm:text-sm text-slate-300 mt-1 max-w-sm">請從右側點歌，或掃描 QR Code 使用手機點歌與遙控！</p>
+                            </div>
+                        </div>
+
+                        <!-- 播放器狀態列與快捷控制 -->
+                        <div class="p-4 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-2">
+                                    <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                                    <span class="text-[11px] font-bold uppercase tracking-wider text-blue-400">正在播放</span>
+                                    <span id="current-song-badge" class="hidden text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full"></span>
+                                </div>
+                                <h2 id="current-song-title" class="text-base sm:text-lg font-extrabold truncate mt-0.5">尚未點播歌曲</h2>
+                            </div>
+
+                            <!-- 播放控制快捷按鈕 -->
+                            <div class="flex items-center gap-2">
+                                <button onclick="togglePlayPause()" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center transition" title="播放/暫停">
+                                    <i id="play-pause-icon" class="fa-solid fa-play"></i>
+                                </button>
+                                <button onclick="playNextSong()" class="px-3.5 h-10 rounded-xl bg-bnd-blue hover:bg-blue-600 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 transition shadow-md">
+                                    <i class="fa-solid fa-forward-step"></i>
+                                    <span>切歌</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 音訊狀態指示條 (顯示目前音量、升降Key、速度) -->
+                        <div class="px-4 py-2.5 bg-slate-950 border-t border-slate-800/80 flex flex-wrap items-center justify-between text-xs text-slate-400 gap-2">
+                            <div class="flex items-center gap-4">
+                                <span><i class="fa-solid fa-volume-high text-blue-400 mr-1"></i>音量: <strong id="status-volume" class="text-white">80%</strong></span>
+                                <span><i class="fa-solid fa-sliders text-pink-400 mr-1"></i>升降Key: <strong id="status-key" class="text-white">原調 (0)</strong></span>
+                                <span><i class="fa-solid fa-gauge-high text-emerald-400 mr-1"></i>速度: <strong id="status-speed" class="text-white">1.0x</strong></span>
+                            </div>
+                            <span class="text-[11px] text-slate-500">支援手機掃碼即時遙控</span>
+                        </div>
+                    </div>
+
+                    <!-- 已點待播清單 (Queue) -->
+                    <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-slate-200/80">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="font-extrabold text-slate-800 flex items-center gap-2 text-sm sm:text-base">
+                                <i class="fa-solid fa-list-ol text-bnd-blue"></i>
+                                <span>已點待播清單</span>
+                                <span id="queue-count" class="bg-bnd-light text-bnd-blue text-xs font-black px-2.5 py-0.5 rounded-full">0 首</span>
+                            </h3>
+                            <button onclick="clearQueue()" class="text-xs text-slate-400 hover:text-rose-500 font-semibold transition">
+                                清空待播
+                            </button>
+                        </div>
+                        <div id="queue-list" class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                            <p class="text-xs text-slate-400 text-center py-4">目前待播清單是空的，快去右側點歌吧！</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右側欄：先選區塊按鈕，再進入歌曲列表 (佔 5 欄) -->
+                <div class="lg:col-span-5 bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex flex-col">
+
+                    <!-- 第一階段：五大分類區塊按鈕畫面 (預設顯示，與歌曲列表互斥) -->
+                    <div id="frontend-category-stage" class="space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <h3 class="font-black text-slate-800 flex items-center gap-2 text-base">
+                                <i class="fa-solid fa-door-open text-bnd-blue"></i>
+                                <span>點歌分類區塊</span>
+                            </h3>
+                            <span class="text-xs text-slate-400 font-medium">請先選擇分類</span>
+                        </div>
+
+                        <!-- 區塊順序：語系 → 專輯 → 單曲 → 全部 → 其他 (無小字) -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                            <button onclick="selectCategoryBlock('語系')" class="group p-4 rounded-2xl bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 text-left transition flex items-center gap-3.5 shadow-2xs active:scale-98">
+                                <div class="w-11 h-11 rounded-xl bg-indigo-500 text-white flex items-center justify-center text-lg shadow-sm group-hover:scale-105 transition flex-shrink-0">
+                                    <i class="fa-solid fa-earth-asia"></i>
+                                </div>
+                                <div class="font-black text-slate-900 text-base">語系</div>
+                            </button>
+
+                            <button onclick="selectCategoryBlock('專輯')" class="group p-4 rounded-2xl bg-slate-50 hover:bg-purple-50 border border-slate-200 hover:border-purple-300 text-left transition flex items-center gap-3.5 shadow-2xs active:scale-98">
+                                <div class="w-11 h-11 rounded-xl bg-purple-500 text-white flex items-center justify-center text-lg shadow-sm group-hover:scale-105 transition flex-shrink-0">
+                                    <i class="fa-solid fa-compact-disc"></i>
+                                </div>
+                                <div class="font-black text-slate-900 text-base">專輯</div>
+                            </button>
+
+                            <button onclick="selectCategoryBlock('單曲')" class="group p-4 rounded-2xl bg-slate-50 hover:bg-pink-50 border border-slate-200 hover:border-pink-300 text-left transition flex items-center gap-3.5 shadow-2xs active:scale-98">
+                                <div class="w-11 h-11 rounded-xl bg-pink-500 text-white flex items-center justify-center text-lg shadow-sm group-hover:scale-105 transition flex-shrink-0">
+                                    <i class="fa-solid fa-music"></i>
+                                </div>
+                                <div class="font-black text-slate-900 text-base">單曲</div>
+                            </button>
+
+                            <button onclick="selectCategoryBlock('全部')" class="group p-4 rounded-2xl bg-slate-50 hover:bg-bnd-light border border-slate-200 hover:border-bnd-blue text-left transition flex items-center gap-3.5 shadow-2xs active:scale-98">
+                                <div class="w-11 h-11 rounded-xl bg-bnd-blue text-white flex items-center justify-center text-lg shadow-sm group-hover:scale-105 transition flex-shrink-0">
+                                    <i class="fa-solid fa-layer-group"></i>
+                                </div>
+                                <div class="font-black text-slate-900 text-base">全部</div>
+                            </button>
+
+                            <button onclick="selectCategoryBlock('其他')" class="group p-4 rounded-2xl bg-slate-50 hover:bg-amber-50 border border-slate-200 hover:border-amber-300 text-left transition flex items-center gap-3.5 shadow-2xs active:scale-98 sm:col-span-2">
+                                <div class="w-11 h-11 rounded-xl bg-amber-500 text-white flex items-center justify-center text-lg shadow-sm group-hover:scale-105 transition flex-shrink-0">
+                                    <i class="fa-solid fa-star"></i>
+                                </div>
+                                <div class="font-black text-slate-900 text-base">其他</div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 第1.5階段：子選項選擇畫面 (選擇「語系」或「專輯」時先選語言/專輯) -->
+                    <div id="frontend-subselect-stage" class="hidden flex-col">
+                        <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100">
+                            <button onclick="backToCategoryBlocks()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition">
+                                <i class="fa-solid fa-arrow-left"></i>
+                                <span>返回區塊</span>
+                            </button>
+                            <span id="subselect-stage-title" class="text-sm font-black text-bnd-blue">選擇語言</span>
+                        </div>
+                        <div id="subselect-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                            <!-- 動態產生語言按鈕或帶封面照片的專輯按鈕 -->
+                        </div>
+                    </div>
+
+                    <!-- 第二階段：進入分類後的歌曲列表畫面 (預設隱藏，與前兩階段互斥) -->
+                    <div id="frontend-song-stage" class="hidden flex-col">
+                        <!-- 頂部返回區塊按鈕 + 目前分類標題 -->
+                        <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100">
+                            <button onclick="backFromSongStage()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition">
+                                <i class="fa-solid fa-arrow-left"></i>
+                                <span id="song-stage-back-label">返回區塊</span>
+                            </button>
+                            <span id="active-block-title" class="text-sm font-black text-bnd-blue truncate">全部</span>
+                        </div>
+
+                        <!-- 搜尋框 -->
+                        <div class="relative mb-3">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                            <input type="text" id="search-input" oninput="resetFrontendPageAndRender()" placeholder="搜尋歌名或專輯名稱..." class="w-full pl-10 pr-4 py-2.5 bg-slate-100 border border-transparent focus:border-bnd-blue focus:bg-white rounded-xl text-sm outline-none transition">
+                        </div>
+
+                        <!-- 歌曲列表 (每頁最多 10 首) -->
+                        <div class="flex items-center justify-between text-xs text-slate-400 mb-2 px-1">
+                            <span>共 <strong id="filtered-count" class="text-slate-700">0</strong> 首歌曲 (每頁上限 10 首)</span>
+                            <span id="frontend-page-indicator" class="font-bold text-slate-600">第 1 / 1 頁</span>
+                        </div>
+
+                        <div id="frontend-song-list" class="space-y-2.5 pr-1">
+                            <!-- 動態生成前臺歌曲卡片 (最多 10 首) -->
+                        </div>
+
+                        <!-- 前臺分頁控制列 -->
+                        <div id="frontend-pagination" class="flex items-center justify-between pt-3 mt-3 border-t border-slate-100">
+                            <button id="btn-fe-prev" onclick="changeFrontendPage(-1)" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:pointer-events-none text-slate-700 text-xs font-bold flex items-center gap-1 transition">
+                                <i class="fa-solid fa-chevron-left"></i> 上一頁
+                            </button>
+                            <span id="frontend-page-numbers" class="text-xs font-bold text-slate-500">1 / 1</span>
+                            <button id="btn-fe-next" onclick="changeFrontendPage(1)" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:pointer-events-none text-slate-700 text-xs font-bold flex items-center gap-1 transition">
+                                下一頁 <i class="fa-solid fa-chevron-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 2. 手機端遙控器介面 (僅掃碼開啟時顯示) ==================== -->
+        <section id="view-remote" class="hidden max-w-md mx-auto">
+            <div class="bg-slate-900 text-white rounded-3xl p-5 sm:p-6 shadow-2xl border border-slate-800 space-y-6">
+                <!-- 遙控器頂部資訊 -->
+                <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+                    <div>
+                        <span class="bg-bnd-blue text-[10px] font-black px-2 py-0.5 rounded-md uppercase tracking-wider">歡唱DOOR 手機遙控</span>
+                        <h2 id="remote-now-playing" class="text-base font-extrabold mt-1 text-white truncate max-w-[230px]">尚未點播歌曲</h2>
+                    </div>
+                    <div class="w-10 h-10 rounded-2xl bg-slate-800 flex items-center justify-center text-blue-400">
+                        <i class="fa-solid fa-mobile-screen-button text-lg"></i>
+                    </div>
+                </div>
+
+                <!-- 1. 切歌與播放暫停 (大按鈕方便手機單手操作) -->
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="sendRemoteCommand('TOGGLE_PLAY')" class="remote-btn bg-slate-800 hover:bg-slate-700 border border-slate-700 py-4 rounded-2xl flex flex-col items-center justify-center gap-1.5 transition">
+                        <i class="fa-solid fa-play-pause text-xl text-blue-400"></i>
+                        <span class="text-xs font-bold">播放 / 暫停</span>
+                    </button>
+                    <button onclick="sendRemoteCommand('NEXT_SONG')" class="remote-btn bg-bnd-accent hover:bg-rose-600 py-4 rounded-2xl flex flex-col items-center justify-center gap-1.5 shadow-lg shadow-rose-950/50 transition">
+                        <i class="fa-solid fa-forward-step text-xl text-white"></i>
+                        <span class="text-xs font-black">立即切歌</span>
+                    </button>
+                </div>
+
+                <!-- 2. 聲音調大與調小 -->
+                <div class="bg-slate-800/70 rounded-2xl p-4 border border-slate-700/70">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-bold text-slate-300 flex items-center gap-1.5">
+                            <i class="fa-solid fa-volume-high text-blue-400"></i> 音量控制
+                        </span>
+                        <span id="remote-vol-display" class="text-sm font-black text-blue-400">80%</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button onclick="sendRemoteCommand('VOL_DOWN')" class="remote-btn bg-slate-900 hover:bg-slate-950 py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 border border-slate-700">
+                            <i class="fa-solid fa-volume-low"></i> 調小 (-)
+                        </button>
+                        <button onclick="sendRemoteCommand('VOL_UP')" class="remote-btn bg-slate-900 hover:bg-slate-950 py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 border border-slate-700">
+                            <i class="fa-solid fa-volume-high"></i> 調大 (+)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 3. 升降 Key 控制 -->
+                <div class="bg-slate-800/70 rounded-2xl p-4 border border-slate-700/70">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-bold text-slate-300 flex items-center gap-1.5">
+                            <i class="fa-solid fa-music text-pink-400"></i> 升降 Key 調整
+                        </span>
+                        <span id="remote-key-display" class="text-sm font-black text-pink-400">原調 (0)</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="sendRemoteCommand('KEY_DOWN')" class="remote-btn bg-slate-900 hover:bg-slate-950 py-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1 border border-slate-700">
+                            <i class="fa-solid fa-flat"></i> 降 Key (♭)
+                        </button>
+                        <button onclick="sendRemoteCommand('KEY_RESET')" class="remote-btn bg-slate-900 hover:bg-slate-950 py-3 rounded-xl font-bold text-xs text-slate-300 border border-slate-700">
+                            原調
+                        </button>
+                        <button onclick="sendRemoteCommand('KEY_UP')" class="remote-btn bg-slate-900 hover:bg-slate-950 py-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1 border border-slate-700">
+                            <i class="fa-solid fa-sharp"></i> 升 Key (♯)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 4. 歌曲速度調整 -->
+                <div class="bg-slate-800/70 rounded-2xl p-4 border border-slate-700/70">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-bold text-slate-300 flex items-center gap-1.5">
+                            <i class="fa-solid fa-gauge-high text-emerald-400"></i> 歌曲速度
+                        </span>
+                        <span id="remote-speed-display" class="text-sm font-black text-emerald-400">1.0x</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="sendRemoteCommand('SPEED_DOWN')" class="remote-btn bg-slate-900 hover:bg-slate-950 py-3 rounded-xl font-bold text-xs border border-slate-700">
+                            <i class="fa-solid fa-backward mr-1"></i> 變慢
+                        </button>
+                        <button onclick="sendRemoteCommand('SPEED_RESET')" class="remote-btn bg-slate-900 hover:bg-slate-950 py-3 rounded-xl font-bold text-xs text-slate-300 border border-slate-700">
+                            正常 1.0x
+                        </button>
+                        <button onclick="sendRemoteCommand('SPEED_UP')" class="remote-btn bg-slate-900 hover:bg-slate-950 py-3 rounded-xl font-bold text-xs border border-slate-700">
+                            變快 <i class="fa-solid fa-forward ml-1"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 5. 手機端快速點歌區 (每頁上限 10 首) -->
+                <div class="border-t border-slate-800 pt-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">手機快速點歌</h3>
+                        <span id="remote-page-info" class="text-[11px] text-slate-400 font-bold">1 / 1 頁</span>
+                    </div>
+                    <div class="relative mb-2.5">
+                        <input type="text" id="remote-search-input" oninput="resetRemotePageAndRender()" placeholder="輸入歌名搜尋..." class="w-full px-3.5 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-400 outline-none focus:border-bnd-blue">
+                    </div>
+                    <div id="remote-song-list" class="space-y-2 pr-1">
+                        <!-- 動態生成手機點歌清單 (最多 10 首) -->
+                    </div>
+                    <div class="flex items-center justify-between pt-2.5 mt-2 border-t border-slate-800">
+                        <button id="btn-rm-prev" onclick="changeRemotePage(-1)" class="px-2.5 py-1 rounded-lg bg-slate-800 disabled:opacity-40 text-xs font-bold">上一頁</button>
+                        <button id="btn-rm-next" onclick="changeRemotePage(1)" class="px-2.5 py-1 rounded-lg bg-slate-800 disabled:opacity-40 text-xs font-bold">下一頁</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 3. 後臺管理系統 (需帳密登入後顯示) ==================== -->
+        <section id="view-backend" class="hidden space-y-6">
+
+            <!-- 後臺頂部登出提示列 -->
+            <div class="flex items-center justify-between bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-sm">
+                <div class="flex items-center gap-2 text-xs sm:text-sm font-bold">
+                    <i class="fa-solid fa-shield-halved text-emerald-400"></i>
+                    <span>已登入「歡唱DOOR」管理員後臺</span>
+                </div>
+                <button onclick="logoutBackend()" class="text-xs bg-slate-800 hover:bg-rose-600 px-3 py-1.5 rounded-lg font-bold transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-right-from-bracket"></i> 登出後臺
+                </button>
+            </div>
+
+            <!-- 區塊 A：編輯「說明」彈窗內文 -->
+            <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <h2 class="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-xl bg-blue-100 text-bnd-blue flex items-center justify-center">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                        </span>
+                        <span>編輯「說明」區塊內容</span>
+                    </h2>
+                    <span class="text-xs text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full font-bold">儲存後立即同步至前臺說明彈窗</span>
+                </div>
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">1. 致各位 ONEDOOR 的貼心提醒</label>
+                        <textarea id="backend-info-reminder-input" rows="2" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 focus:border-bnd-blue focus:bg-white rounded-xl text-sm outline-none transition">🏠 歡迎來到【歡唱DOOR】！本網站採全線上串流播放，請各位 ONEDOOR 記得在「收訊良好 / Wi-Fi 穩定」的環境下使用，享受最順暢的歡唱體驗！🚪💙</textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">2. 影片來源與安心使用聲明</label>
+                        <textarea id="backend-info-disclaimer-input" rows="2" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 focus:border-bnd-blue focus:bg-white rounded-xl text-sm outline-none transition">無論是右上方有b站的浮水印影片，還是該網站的所有YouTube影片，未必面有爭議，此些影片皆為該網站架設者所製作者，故敬請各位ONEDOOR們安心使用</textarea>
+                    </div>
+                    <div class="flex justify-end">
+                        <button onclick="saveInfoContent()" class="bg-bnd-blue hover:bg-blue-700 text-white font-bold px-6 py-2.5 rounded-xl text-sm shadow-sm transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-floppy-disk"></i>
+                            <span>儲存說明內容</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 區塊 B：新增 / 編輯 YouTube 歌曲表單 (含專輯照片設定) -->
+            <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 id="form-title" class="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-xl bg-bnd-light text-bnd-blue flex items-center justify-center">
+                            <i class="fa-solid fa-plus"></i>
+                        </span>
+                        <span>新增 KTV 歌曲至前臺</span>
+                    </h2>
+                    <button id="cancel-edit-btn" onclick="resetSongForm()" class="hidden text-xs text-slate-500 hover:text-slate-800 underline font-bold">
+                        取消編輯模式
+                    </button>
+                </div>
+
+                <form id="song-form" onsubmit="handleSongSubmit(event)" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4">
+                    <input type="hidden" id="edit-song-id" value="">
+
+                    <!-- 歌曲名稱 -->
+                    <div class="lg:col-span-4">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">歌曲名稱 <span class="text-rose-500">*</span></label>
+                        <input type="text" id="input-title" required placeholder="例如：One and Only (KTV伴奏版)" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 focus:border-bnd-blue focus:bg-white rounded-xl text-sm outline-none">
+                    </div>
+
+                    <!-- YouTube 連結 -->
+                    <div class="lg:col-span-5">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">YouTube 影片連結 <span class="text-rose-500">*</span></label>
+                        <input type="url" id="input-url" required placeholder="https://www.youtube.com/watch?v=..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 focus:border-bnd-blue focus:bg-white rounded-xl text-sm outline-none">
+                    </div>
+
+                    <!-- 語系分類 -->
+                    <div class="lg:col-span-3">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">語系分類 <span class="text-rose-500">*</span></label>
+                        <select id="input-lang" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 focus:border-bnd-blue focus:bg-white rounded-xl text-sm outline-none font-medium">
+                            <option value="韓語">韓語</option>
+                            <option value="日語">日語</option>
+                            <option value="英語">英語</option>
+                            <option value="中文">中文</option>
+                        </select>
+                    </div>
+
+                    <!-- 作品分類 (專輯 / 單曲 / 其他) -->
+                    <div class="lg:col-span-3">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">作品分類 <span class="text-rose-500">*</span></label>
+                        <select id="input-category" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 focus:border-bnd-blue focus:bg-white rounded-xl text-sm outline-none font-medium">
+                            <option value="專輯">專輯</option>
+                            <option value="單曲">單曲</option>
+                            <option value="其他">其他</option>
+                        </select>
+                    </div>
+
+                    <!-- 專輯名稱 (可自行輸入，空白也無妨) -->
+                    <div class="lg:col-span-4">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">專輯名稱 <span class="text-slate-400 font-normal">(可自行輸入，空白也無妨)</span></label>
+                        <input type="text" id="input-album" oninput="syncAlbumCoverPreviewFromInput()" placeholder="例如：WHO!、WHY..、HOW? 或留空" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 focus:border-bnd-blue focus:bg-white rounded-xl text-sm outline-none">
+                    </div>
+
+                    <!-- 專輯封面照片設定 (貼上網址或上傳本機圖片) -->
+                    <div class="lg:col-span-5">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">專輯封面照片 <span class="text-slate-400 font-normal">(貼上圖片網址或上傳圖片)</span></label>
+                        <div class="flex items-center gap-2">
+                            <div class="w-10 h-10 rounded-xl bg-purple-50 border border-purple-200 overflow-hidden flex-shrink-0 flex items-center justify-center">
+                                <img id="form-album-cover-preview" src="" alt="專輯預覽" class="hidden w-full h-full object-cover">
+                                <i id="form-album-cover-icon" class="fa-solid fa-compact-disc text-purple-400"></i>
+                            </div>
+                            <input type="text" id="input-album-cover" oninput="updateFormCoverPreview(this.value)" placeholder="圖片網址 https://... 或點擊右側上傳" class="flex-1 min-w-0 px-3 py-2.5 bg-slate-50 border border-slate-300 focus:border-bnd-blue focus:bg-white rounded-xl text-xs outline-none">
+                            <label class="cursor-pointer px-3 py-2.5 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-800 text-xs font-bold transition flex items-center gap-1 whitespace-nowrap">
+                                <i class="fa-solid fa-image"></i>
+                                <span>上傳</span>
+                                <input type="file" id="input-album-cover-file" accept="image/*" onchange="handleAlbumFileUpload(event)" class="hidden">
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 提交按鈕 -->
+                    <div class="md:col-span-2 lg:col-span-12 flex justify-end pt-1">
+                        <button type="submit" id="submit-song-btn" class="w-full sm:w-auto bg-bnd-blue hover:bg-blue-700 text-white font-bold px-8 py-2.5 rounded-xl text-sm shadow-md transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-cloud-arrow-up"></i>
+                            <span>立即上架至前臺</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- 區塊 C：專輯照片管理區塊 (集中管理各張專輯的封面照片) -->
+            <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
+                            <span class="w-8 h-8 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center">
+                                <i class="fa-solid fa-images"></i>
+                            </span>
+                            <span>專輯照片快速管理</span>
+                        </h2>
+                        <p class="text-xs text-slate-400 mt-0.5">在此上傳或貼上圖片網址設定專輯封面，前臺粉絲點選「專輯」分類時就會顯示照片。</p>
+                    </div>
+                </div>
+                <div id="backend-album-covers-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <!-- 動態產生各專輯封面卡片與上傳控制項 -->
+                </div>
+            </div>
+
+            <!-- 區塊 D：後臺歌曲總表管理 (每頁最多 10 首) -->
+            <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <h2 class="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+                            <i class="fa-solid fa-database"></i>
+                        </span>
+                        <span>曲庫管理列表</span>
+                        <span id="backend-total-count" class="bg-slate-100 text-slate-700 text-xs font-extrabold px-2.5 py-0.5 rounded-full">0 首</span>
+                    </h2>
+                    <span id="backend-page-indicator" class="text-xs font-bold text-slate-500">第 1 / 1 頁 (每頁上限 10 首)</span>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-xs font-extrabold text-slate-500 uppercase">
+                                <th class="py-3 px-3">歌曲名稱</th>
+                                <th class="py-3 px-3">語系</th>
+                                <th class="py-3 px-3">分類</th>
+                                <th class="py-3 px-3">專輯名稱</th>
+                                <th class="py-3 px-3">YouTube ID</th>
+                                <th class="py-3 px-3 text-right">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="backend-song-table" class="divide-y divide-slate-100 text-sm">
+                            <!-- 動態生成後臺表格列 (最多 10 首) -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- 後臺分頁控制列 -->
+                <div class="flex items-center justify-between pt-4 mt-4 border-t border-slate-100">
+                    <button id="btn-be-prev" onclick="changeBackendPage(-1)" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:pointer-events-none text-slate-700 text-xs font-bold flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-chevron-left"></i> 上一頁
+                    </button>
+                    <span id="backend-page-numbers" class="text-xs font-bold text-slate-600">第 1 頁 / 共 1 頁</span>
+                    <button id="btn-be-next" onclick="changeBackendPage(1)" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:pointer-events-none text-slate-700 text-xs font-bold flex items-center gap-1.5 transition">
+                        下一頁 <i class="fa-solid fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== 網站使用說明區塊彈窗 ==================== -->
+    <div id="info-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-100 relative">
+            <button onclick="closeInfoModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div class="inline-flex items-center gap-1.5 bg-bnd-light text-bnd-blue text-xs font-black px-3 py-1 rounded-full mb-3">
+                <i class="fa-solid fa-circle-info"></i> 歡唱DOOR 網站說明
+            </div>
+            <h3 class="text-xl font-black text-slate-900 mb-4">致各位 ONEDOOR 的貼心提醒</h3>
+
+            <div class="space-y-3.5 text-sm text-slate-700 leading-relaxed">
+                <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200/80 text-amber-950 font-medium">
+                    <p id="info-modal-notice-text" class="whitespace-pre-line">
+                        🏠 歡迎來到【歡唱DOOR】！本網站採全線上串流播放，請各位 ONEDOOR 記得在「收訊良好 / Wi-Fi 穩定」的環境下使用，享受最順暢的歡唱體驗！🚪💙
+                    </p>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-blue-50/80 border border-blue-200/80 text-slate-800 font-medium">
+                    <div class="flex items-center gap-2 text-bnd-blue font-extrabold text-xs mb-1.5">
+                        <i class="fa-solid fa-shield-check"></i>
+                        <span>影片來源與安心使用聲明</span>
+                    </div>
+                    <p id="info-modal-disclaimer-text" class="whitespace-pre-line">
+                        無論是右上方有b站的浮水印影片，還是該網站的所有YouTube影片，未必面有爭議，此些影片皆為該網站架設者所製作者，故敬請各位ONEDOOR們安心使用
+                    </p>
+                </div>
+            </div>
+
+            <div class="mt-6">
+                <button onclick="closeInfoModal()" class="w-full bg-slate-900 hover:bg-slate-800 text-white py-2.5 rounded-xl text-sm font-bold transition">
+                    我知道了，開始歡唱！
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 後臺登入驗證彈窗 ==================== -->
+    <div id="login-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 relative">
+            <button onclick="closeLoginModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div class="text-center mb-5">
+                <div class="w-12 h-12 rounded-2xl bg-bnd-light text-bnd-blue flex items-center justify-center mx-auto mb-2.5 text-xl">
+                    <i class="fa-solid fa-user-lock"></i>
+                </div>
+                <h3 class="text-lg font-black text-slate-900">後臺管理員登入</h3>
+                <p class="text-xs text-slate-500 mt-1">請輸入帳號與密碼以管理曲庫與公告</p>
+            </div>
+
+            <form onsubmit="handleAdminLogin(event)" class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">管理員帳號</label>
+                    <input type="text" id="admin-username" required autocomplete="username" placeholder="請輸入帳號 (預設: admin)" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 focus:border-bnd-blue focus:bg-white rounded-xl text-sm outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">管理員密碼</label>
+                    <input type="password" id="admin-password" required autocomplete="current-password" placeholder="請輸入密碼 (預設: bnd1234)" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 focus:border-bnd-blue focus:bg-white rounded-xl text-sm outline-none">
+                </div>
+                <p id="login-error-msg" class="hidden text-xs text-rose-600 font-bold text-center">帳號或密碼錯誤，請重新輸入！</p>
+                <button type="submit" class="w-full bg-bnd-blue hover:bg-blue-700 text-white py-2.5 rounded-xl text-sm font-bold shadow-md transition mt-2">
+                    確認登入
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== QR Code 掃碼點歌彈窗 ==================== -->
+    <div id="qr-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl border border-slate-100 relative">
+            <button onclick="closeQrModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div class="inline-flex items-center gap-1.5 bg-bnd-light text-bnd-blue text-xs font-black px-3 py-1 rounded-full mb-3">
+                <i class="fa-solid fa-qrcode"></i> 掃碼連線手機遙控器
+            </div>
+            <h3 class="text-xl font-black text-slate-900">手機掃描立即點歌與遙控</h3>
+            <p class="text-xs text-slate-500 mt-1 mb-5">掃描後即可進入手機專屬遙控器，調整音量、升降Key、速度與切歌</p>
+
+            <!-- QR Code 渲染區 -->
+            <div class="bg-slate-50 p-4 rounded-2xl border-2 border-dashed border-slate-200 inline-flex items-center justify-center mx-auto mb-4">
+                <div id="qrcode-canvas"></div>
+            </div>
+
+            <div class="space-y-2">
+                <button onclick="openRemotePreviewWindow()" class="w-full bg-bnd-blue hover:bg-blue-700 text-white py-2.5 rounded-xl text-sm font-bold shadow-md transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                    <span>模擬手機掃碼開啟遙控器</span>
+                </button>
+                <button onclick="closeQrModal()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 rounded-xl text-xs font-bold transition">
+                    關閉視窗
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 輕量級通知 Toast ==================== -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ==================== Firebase & JavaScript 核心邏輯 ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore,
+            doc,
+            setDoc,
+            updateDoc,
+            deleteDoc,
+            onSnapshot,
+            collection
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        /**
+         * Firebase 環境變數與實例初始化
+         */
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'xuantsangdoor';
+        const firebaseConfig = typeof __firebase_config !== 'undefined'
+            ? JSON.parse(__firebase_config)
+            : {
+                apiKey: "AIzaSyCv3LdUIVbkX18MIM774pXNa2bE-Zc5WQo",
+                authDomain: "xuantsangdoor.firebaseapp.com",
+                projectId: "xuantsangdoor",
+                storageBucket: "xuantsangdoor.firebasestorage.app",
+                messagingSenderId: "269994654075",
+                appId: "1:269994654075:web:8e3dc59d35968fd7d865de",
+                measurementId: "G-L0QYLRC9PE"
+            };
+
+        let app = null;
+        let auth = null;
+        let db = null;
+        let currentFirebaseUser = null;
+        let isInitialSeedChecked = false;
+
+        /**
+         * 預設管理員帳密 (僅供後臺編輯管理使用，前臺點歌完全免登入)
+         */
+        const ADMIN_CREDENTIALS = {
+            username: 'admin',
+            password: 'bnd1234'
+        };
+        let isAdminAuthenticated = false;
+
+        /**
+         * 每頁歌曲顯示上限 (前後臺皆為 10 首)
+         */
+        const ITEMS_PER_PAGE = 10;
+
+        /**
+         * 預設專輯封面照片對照表
+         */
+        const DEFAULT_ALBUM_COVERS = {
+            "WHO!": "https://placehold.co/300x300/0055FF/FFFFFF?text=WHO!",
+            "WHY..": "https://placehold.co/300x300/FF4D6D/FFFFFF?text=WHY..",
+            "HOW?": "https://placehold.co/300x300/0A1128/FFFFFF?text=HOW%3F",
+            "19.99": "https://placehold.co/300x300/6D28D9/FFFFFF?text=19.99",
+            "AND,": "https://placehold.co/300x300/059669/FFFFFF?text=AND%2C"
+        };
+
+        /**
+         * 預設 BOYNEXTDOOR 精選曲庫 (當雲端尚無資料時自動寫入初始曲庫)
+         */
+        const DEFAULT_SONGS = [
+            {
+                id: 'bnd-1',
+                title: 'One and Only (KTV 伴奏版)',
+                youtubeId: 'jizabDe-944',
+                url: 'https://www.youtube.com/watch?v=jizabDe-944',
+                language: '韓語',
+                category: '專輯',
+                album: 'WHO!',
+                createdAt: 1700000001000
+            },
+            {
+                id: 'bnd-2',
+                title: 'But I Like You (돌아버리겠다)',
+                youtubeId: '973_60wK_iA',
+                url: 'https://www.youtube.com/watch?v=973_60wK_iA',
+                language: '韓語',
+                category: '專輯',
+                album: 'WHO!',
+                createdAt: 1700000002000
+            },
+            {
+                id: 'bnd-3',
+                title: 'Serenade (세레나데)',
+                youtubeId: '4x587N1_2gA',
+                url: 'https://www.youtube.com/watch?v=4x587N1_2gA',
+                language: '韓語',
+                category: '專輯',
+                album: 'WHO!',
+                createdAt: 1700000003000
+            },
+            {
+                id: 'bnd-4',
+                title: 'But Sometimes (뭣 같아)',
+                youtubeId: 'J14_4fB77e8',
+                url: 'https://www.youtube.com/watch?v=J14_4fB77e8',
+                language: '韓語',
+                category: '專輯',
+                album: 'WHY..',
+                createdAt: 1700000004000
+            },
+            {
+                id: 'bnd-5',
+                title: 'Earth, Wind & Fire',
+                youtubeId: 'z2_K4k6g3iA',
+                url: 'https://www.youtube.com/watch?v=z2_K4k6g3iA',
+                language: '韓語',
+                category: '專輯',
+                album: 'HOW?',
+                createdAt: 1700000005000
+            },
+            {
+                id: 'bnd-6',
+                title: 'Nice Guy (부모님 관람불가)',
+                youtubeId: '2T1r3gG5o9Y',
+                url: 'https://www.youtube.com/watch?v=2T1r3gG5o9Y',
+                language: '韓語',
+                category: '專輯',
+                album: '19.99',
+                createdAt: 1700000006000
+            },
+            {
+                id: 'bnd-7',
+                title: 'Earth, Wind & Fire (Japanese Ver.)',
+                youtubeId: 'z2_K4k6g3iA',
+                url: 'https://www.youtube.com/watch?v=z2_K4k6g3iA',
+                language: '日語',
+                category: '單曲',
+                album: 'AND,',
+                createdAt: 1700000007000
+            },
+            {
+                id: 'bnd-8',
+                title: 'Earth, Wind & Fire (English Ver.)',
+                youtubeId: 'z2_K4k6g3iA',
+                url: 'https://www.youtube.com/watch?v=z2_K4k6g3iA',
+                language: '英語',
+                category: '單曲',
+                album: '',
+                createdAt: 1700000008000
+            },
+            {
+                id: 'bnd-9',
+                title: 'IF I SAY, I LOVE YOU (오늘만 I LOVE YOU)',
+                youtubeId: '2T1r3gG5o9Y',
+                url: 'https://www.youtube.com/watch?v=2T1r3gG5o9Y',
+                language: '韓語',
+                category: '單曲',
+                album: '',
+                createdAt: 1700000009000
+            },
+            {
+                id: 'bnd-10',
+                title: 'Fadeaway (OST 特別版)',
+                youtubeId: '973_60wK_iA',
+                url: 'https://www.youtube.com/watch?v=973_60wK_iA',
+                language: '韓語',
+                category: '其他',
+                album: '',
+                createdAt: 1700000010000
+            },
+            {
+                id: 'bnd-11',
+                title: 'One and Only (中文空耳歡唱版)',
+                youtubeId: 'jizabDe-944',
+                url: 'https://www.youtube.com/watch?v=jizabDe-944',
+                language: '中文',
+                category: '其他',
+                album: '',
+                createdAt: 1700000011000
+            }
+        ];
+
+        const DEFAULT_INFO_CONTENT = {
+            reminder: '🏠 歡迎來到【歡唱DOOR】！本網站採全線上串流播放，請各位 ONEDOOR 記得在「收訊良好 / Wi-Fi 穩定」的環境下使用，享受最順暢的歡唱體驗！🚪💙',
+            disclaimer: '無論是右上方有b站的浮水印影片，還是該網站的所有YouTube影片，未必面有爭議，此些影片皆為該網站架設者所製作者，故敬請各位ONEDOOR們安心使用'
+        };
+
+        // 記憶體即時狀態 (由 Firestore onSnapshot 即時同步更新)
+        let albumCovers = { ...DEFAULT_ALBUM_COVERS };
+        let songs = [...DEFAULT_SONGS];
+        let infoContentState = { ...DEFAULT_INFO_CONTENT };
+
+        // 播放器與系統狀態
+        let ytPlayer = null;
+        let isPlayerReady = false;
+        let currentSong = null;
+        let playQueue = [];
+        let playerState = {
+            volume: 80,
+            keyShift: 0,
+            speed: 1.0,
+            isPlaying: false
+        };
+
+        // 前臺兩階段/三階段區塊狀態
+        let currentBlockType = null; // '語系' | '專輯' | '單曲' | '全部' | '其他'
+        let currentSubValue = null;  // 例如 '韓語' 或 'WHO!'
+        let frontendCurrentPage = 1;
+        let backendCurrentPage = 1;
+        let remoteCurrentPage = 1;
+
+        // 閒置 30 秒自動全螢幕計時器與狀態
+        const IDLE_TIMEOUT_MS = 30000;
+        let idleTimer = null;
+        let isAutoFullscreen = false;
+
+        // 跨分頁即時溝通頻道 (支援同裝置不同分頁掃碼遙控連動)
+        const syncChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('bnd_ktv_channel') : null;
+
+        /**
+         * ==================== Firebase 認證與雲端資料即時監聽 ====================
+         */
+        async function initFirebaseBackend() {
+            if (!firebaseConfig) {
+                console.warn('未偵測到 Firebase 設定，暫以預設記憶體曲庫運作');
+                return;
+            }
+
+            try {
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                // 遵守規則：先完成 Auth 驗證，再進行任何 Firestore 操作
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentFirebaseUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentFirebaseUser = cred.user;
+                }
+
+                startFirestoreListeners();
+            } catch (error) {
+                console.error('Firebase 初始化或登入失敗：', error);
+                showToast('雲端連線異常，目前以預設曲庫顯示', 'warning');
+            }
+        }
+
+        function startFirestoreListeners() {
+            if (!currentFirebaseUser || !db) return;
+
+            // 1. 監聽公開曲庫集合：/artifacts/{appId}/public/data/ktv_songs
+            const songsColRef = collection(db, 'artifacts', appId, 'public', 'data', 'ktv_songs');
+            onSnapshot(
+                songsColRef,
+                async (snapshot) => {
+                    if (snapshot.empty && !isInitialSeedChecked) {
+                        isInitialSeedChecked = true;
+                        // 若雲端尚無任何曲目，自動寫入預設 BOYNEXTDOOR 精選曲庫
+                        for (const item of DEFAULT_SONGS) {
+                            const songDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'ktv_songs', item.id);
+                            await setDoc(songDocRef, item);
+                        }
+                        return;
+                    }
+                    isInitialSeedChecked = true;
+
+                    const fetchedSongs = [];
+                    snapshot.forEach((docSnap) => {
+                        fetchedSongs.push({ id: docSnap.id, ...docSnap.data() });
+                    });
+                    // 依建立時間由新到舊排序 (於記憶體中排序)
+                    fetchedSongs.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                    songs = fetchedSongs;
+
+                    renderFrontendSongs();
+                    renderBackendAlbumCovers();
+                    renderBackendTable();
+                    renderRemoteSongList();
+                },
+                (error) => {
+                    console.error('監聽雲端曲庫失敗：', error);
+                }
+            );
+
+            // 2. 監聽公開設定集合（專輯封面與說明區塊內文）：/artifacts/{appId}/public/data/ktv_settings
+            const albumCoversDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'ktv_settings', 'album_covers');
+            onSnapshot(
+                albumCoversDocRef,
+                async (docSnap) => {
+                    if (docSnap.exists()) {
+                        albumCovers = docSnap.data().covers || {};
+                    } else {
+                        await setDoc(albumCoversDocRef, { covers: DEFAULT_ALBUM_COVERS });
+                        albumCovers = { ...DEFAULT_ALBUM_COVERS };
+                    }
+                    renderBackendAlbumCovers();
+                    if (currentBlockType === '專輯' && currentSubValue === null) {
+                        selectCategoryBlock('專輯');
+                    }
+                },
+                (error) => {
+                    console.error('監聽專輯封面設定失敗：', error);
+                }
+            );
+
+            const infoContentDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'ktv_settings', 'info_content');
+            onSnapshot(
+                infoContentDocRef,
+                async (docSnap) => {
+                    if (docSnap.exists()) {
+                        const data = docSnap.data();
+                        infoContentState = {
+                            reminder: data.reminder || DEFAULT_INFO_CONTENT.reminder,
+                            disclaimer: data.disclaimer || DEFAULT_INFO_CONTENT.disclaimer
+                        };
+                    } else {
+                        await setDoc(infoContentDocRef, DEFAULT_INFO_CONTENT);
+                        infoContentState = { ...DEFAULT_INFO_CONTENT };
+                    }
+                    applyInfoContentToUI();
+                },
+                (error) => {
+                    console.error('監聽說明區塊內容失敗：', error);
+                }
+            );
+        }
+
+        /**
+         * 初始化頁面 (用戶開啟網頁即自動連線雲端載入所有曲目，免登入即可直接歡唱)
+         */
+        window.addEventListener('DOMContentLoaded', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            // 僅在掃描 QR Code (?mode=remote) 時進入手機遙控器模式
+            if (urlParams.get('mode') === 'remote') {
+                activateRemoteOnlyMode();
+            }
+
+            applyInfoContentToUI();
+            renderFrontendSongs();
+            renderBackendAlbumCovers();
+            renderBackendTable();
+            renderRemoteSongList();
+            setupCrossTabSync();
+            setupIdleFullscreenMonitor();
+
+            // 啟動 Firebase 雲端連線與即時同步
+            initFirebaseBackend();
+        });
+
+        function applyInfoContentToUI() {
+            const modalNotice = document.getElementById('info-modal-notice-text');
+            const modalDisclaimer = document.getElementById('info-modal-disclaimer-text');
+            if (modalNotice) modalNotice.innerText = infoContentState.reminder;
+            if (modalDisclaimer) modalDisclaimer.innerText = infoContentState.disclaimer;
+
+            const reminderInput = document.getElementById('backend-info-reminder-input');
+            const disclaimerInput = document.getElementById('backend-info-disclaimer-input');
+            if (reminderInput) reminderInput.value = infoContentState.reminder;
+            if (disclaimerInput) disclaimerInput.value = infoContentState.disclaimer;
+        }
+
+        /**
+         * ==================== 閒置 30 秒自動全螢幕監控邏輯 ====================
+         */
+        function setupIdleFullscreenMonitor() {
+            const wakeOverlay = document.getElementById('fullscreen-wake-overlay');
+            const activityEvents = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'wheel'];
+
+            const handleUserActivity = () => {
+                if (isAutoFullscreen) {
+                    exitAutoFullscreen();
+                }
+                resetIdleTimer();
+            };
+
+            activityEvents.forEach(evt => {
+                window.addEventListener(evt, handleUserActivity, { passive: true });
+            });
+
+            if (wakeOverlay) {
+                ['mousemove', 'mousedown', 'touchstart', 'click'].forEach(evt => {
+                    wakeOverlay.addEventListener(evt, (e) => {
+                        e.stopPropagation();
+                        if (isAutoFullscreen) {
+                            exitAutoFullscreen();
+                        }
+                        resetIdleTimer();
+                    }, { passive: true });
+                });
+            }
+
+            resetIdleTimer();
+        }
+
+        function resetIdleTimer() {
+            if (idleTimer) clearTimeout(idleTimer);
+            idleTimer = setTimeout(() => {
+                // 僅在前臺點歌頁面、沒有開啟彈窗、且正在播放或已選歌曲時啟動全螢幕
+                const isFrontendVisible = !document.getElementById('view-frontend').classList.contains('hidden');
+                const isRemoteOnly = !document.getElementById('view-remote').classList.contains('hidden');
+                const hasOpenModal =
+                    !document.getElementById('info-modal').classList.contains('hidden') ||
+                    !document.getElementById('login-modal').classList.contains('hidden') ||
+                    !document.getElementById('qr-modal').classList.contains('hidden');
+
+                if (isFrontendVisible && !isRemoteOnly && !hasOpenModal && currentSong) {
+                    enterAutoFullscreen();
+                } else {
+                    resetIdleTimer();
+                }
+            }, IDLE_TIMEOUT_MS);
+        }
+
+        function enterAutoFullscreen() {
+            if (isAutoFullscreen) return;
+            isAutoFullscreen = true;
+            document.body.classList.add('auto-fullscreen-active');
+            const wakeOverlay = document.getElementById('fullscreen-wake-overlay');
+            if (wakeOverlay) wakeOverlay.classList.remove('hidden');
+        }
+
+        function exitAutoFullscreen() {
+            if (!isAutoFullscreen) return;
+            isAutoFullscreen = false;
+            document.body.classList.remove('auto-fullscreen-active');
+            const wakeOverlay = document.getElementById('fullscreen-wake-overlay');
+            if (wakeOverlay) wakeOverlay.classList.add('hidden');
+        }
+
+        /**
+         * 啟動純手機遙控器模式 (隱藏頂部一般導覽列，僅顯示遙控器)
+         */
+        function activateRemoteOnlyMode() {
+            document.getElementById('main-header').classList.add('hidden');
+            document.getElementById('view-frontend').classList.add('hidden');
+            document.getElementById('view-backend').classList.add('hidden');
+            document.getElementById('view-remote').classList.remove('hidden');
+        }
+
+        /**
+         * 切換「點歌」與「後臺」畫面
+         */
+        function switchTab(tabName) {
+            if (tabName === 'backend' && !isAdminAuthenticated) {
+                requestBackendAccess();
+                return;
+            }
+
+            const frontendEl = document.getElementById('view-frontend');
+            const backendEl = document.getElementById('view-backend');
+            const btnFe = document.getElementById('btn-tab-frontend');
+            const btnBe = document.getElementById('btn-tab-backend');
+
+            if (tabName === 'frontend') {
+                frontendEl.classList.remove('hidden');
+                backendEl.classList.add('hidden');
+                btnFe.className = 'tab-btn px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition-all bg-white text-bnd-blue shadow-sm flex items-center gap-1.5';
+                btnBe.className = 'tab-btn px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5';
+            } else if (tabName === 'backend') {
+                frontendEl.classList.add('hidden');
+                backendEl.classList.remove('hidden');
+                btnBe.className = 'tab-btn px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition-all bg-white text-bnd-blue shadow-sm flex items-center gap-1.5';
+                btnFe.className = 'tab-btn px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5';
+                renderBackendAlbumCovers();
+                renderBackendTable();
+            }
+        }
+
+        /**
+         * ==================== 網站說明彈窗控制 ====================
+         */
+        function openInfoModal() {
+            applyInfoContentToUI();
+            document.getElementById('info-modal').classList.remove('hidden');
+        }
+
+        function closeInfoModal() {
+            document.getElementById('info-modal').classList.add('hidden');
+        }
+
+        /**
+         * ==================== 後臺帳號密碼驗證邏輯 ====================
+         */
+        function requestBackendAccess() {
+            if (isAdminAuthenticated) {
+                switchTab('backend');
+                return;
+            }
+            document.getElementById('login-error-msg').classList.add('hidden');
+            document.getElementById('admin-username').value = '';
+            document.getElementById('admin-password').value = '';
+            document.getElementById('login-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('admin-username').focus(), 100);
+        }
+
+        function closeLoginModal() {
+            document.getElementById('login-modal').classList.add('hidden');
+        }
+
+        function handleAdminLogin(event) {
+            event.preventDefault();
+            const user = document.getElementById('admin-username').value.trim();
+            const pass = document.getElementById('admin-password').value;
+
+            if (user === ADMIN_CREDENTIALS.username && pass === ADMIN_CREDENTIALS.password) {
+                isAdminAuthenticated = true;
+                closeLoginModal();
+                showToast('管理員登入成功！');
+                switchTab('backend');
+            } else {
+                document.getElementById('login-error-msg').classList.remove('hidden');
+            }
+        }
+
+        function logoutBackend() {
+            isAdminAuthenticated = false;
+            showToast('已安全登出後臺');
+            switchTab('frontend');
+        }
+
+        /**
+         * ==================== 右側分類區塊切換邏輯 ====================
+         */
+        function selectCategoryBlock(blockType) {
+            currentBlockType = blockType;
+            currentSubValue = null;
+            document.getElementById('search-input').value = '';
+
+            const catStage = document.getElementById('frontend-category-stage');
+            const subStage = document.getElementById('frontend-subselect-stage');
+            const songStage = document.getElementById('frontend-song-stage');
+
+            catStage.classList.add('hidden');
+
+            // 「語系」與「專輯」要先進入子選項畫面，不可直接跳到歌曲列表
+            if (blockType === '語系') {
+                subStage.classList.remove('hidden');
+                subStage.classList.add('flex');
+                songStage.classList.add('hidden');
+                songStage.classList.remove('flex');
+
+                document.getElementById('subselect-stage-title').innerText = '語系 › 請選擇語言';
+                const langs = [
+                    {
+                        name: '韓語',
+                        badge: `<svg viewBox="0 0 900 600" class="w-full h-full object-cover" aria-label="韓國國旗">
+                            <rect width="900" height="600" fill="#ffffff"/>
+                            <g transform="translate(450,300)">
+                                <g transform="rotate(-56.3099)">
+                                    <path d="M-150,0 A150,150 0 0,1 150,0 Z" fill="#cd2e3a"/>
+                                    <path d="M-150,0 A150,150 0 0,0 150,0 Z" fill="#0047a0"/>
+                                    <circle cx="-75" cy="0" r="75" fill="#cd2e3a"/>
+                                    <circle cx="75" cy="0" r="75" fill="#0047a0"/>
+                                </g>
+                                <!-- 乾 (左上) -->
+                                <g transform="rotate(-56.3099) translate(0,-225)">
+                                    <rect x="-75" y="-50" width="150" height="25" fill="#000000"/>
+                                    <rect x="-75" y="-12.5" width="150" height="25" fill="#000000"/>
+                                    <rect x="-75" y="25" width="150" height="25" fill="#000000"/>
+                                </g>
+                                <!-- 坤 (右下) -->
+                                <g transform="rotate(123.6901) translate(0,-225)">
+                                    <rect x="-75" y="-50" width="68.75" height="25" fill="#000000"/><rect x="6.25" y="-50" width="68.75" height="25" fill="#000000"/>
+                                    <rect x="-75" y="-12.5" width="68.75" height="25" fill="#000000"/><rect x="6.25" y="-12.5" width="68.75" height="25" fill="#000000"/>
+                                    <rect x="-75" y="25" width="68.75" height="25" fill="#000000"/><rect x="6.25" y="25" width="68.75" height="25" fill="#000000"/>
+                                </g>
+                                <!-- 坎 (右上) -->
+                                <g transform="rotate(56.3099) translate(0,-225)">
+                                    <rect x="-75" y="-50" width="68.75" height="25" fill="#000000"/><rect x="6.25" y="-50" width="68.75" height="25" fill="#000000"/>
+                                    <rect x="-75" y="-12.5" width="150" height="25" fill="#000000"/>
+                                    <rect x="-75" y="25" width="68.75" height="25" fill="#000000"/><rect x="6.25" y="25" width="68.75" height="25" fill="#000000"/>
+                                </g>
+                                <!-- 離 (左下) -->
+                                <g transform="rotate(-123.6901) translate(0,-225)">
+                                    <rect x="-75" y="-50" width="150" height="25" fill="#000000"/>
+                                    <rect x="-75" y="-12.5" width="68.75" height="25" fill="#000000"/><rect x="6.25" y="-12.5" width="68.75" height="25" fill="#000000"/>
+                                    <rect x="-75" y="25" width="150" height="25" fill="#000000"/>
+                                </g>
+                            </g>
+                        </svg>`,
+                        bg: 'bg-white border border-slate-200 overflow-hidden'
+                    },
+                    {
+                        name: '日語',
+                        badge: `<svg viewBox="0 0 900 600" class="w-full h-full object-cover" aria-label="日本國旗">
+                            <rect width="900" height="600" fill="#ffffff"/>
+                            <circle cx="450" cy="300" r="180" fill="#bc002d"/>
+                        </svg>`,
+                        bg: 'bg-white border border-slate-200 overflow-hidden'
+                    },
+                    {
+                        name: '英語',
+                        badge: `<svg viewBox="0 0 1000 600" class="w-full h-full object-cover" aria-label="英國國旗">
+                            <clipPath id="uk-clip"><rect width="1000" height="600"/></clipPath>
+                            <g clip-path="url(#uk-clip)">
+                                <rect width="1000" height="600" fill="#012169"/>
+                                <path d="M0,0 L1000,600 M1000,0 L0,600" stroke="#ffffff" stroke-width="120"/>
+                                <path d="M0,0 L500,300 M1000,600 L500,300" stroke="#c8102e" stroke-width="40" transform="translate(0,20)"/>
+                                <path d="M1000,0 L500,300 M0,600 L500,300" stroke="#c8102e" stroke-width="40" transform="translate(0,-20)"/>
+                                <path d="M500,0 V600 M0,300 H1000" stroke="#ffffff" stroke-width="200"/>
+                                <path d="M500,0 V600 M0,300 H1000" stroke="#c8102e" stroke-width="120"/>
+                            </g>
+                        </svg>`,
+                        bg: 'bg-white border border-slate-200 overflow-hidden'
+                    },
+                    {
+                        name: '中文',
+                        badge: '<span>中</span>',
+                        bg: 'bg-emerald-500 text-white text-lg font-black'
+                    }
+                ];
+                document.getElementById('subselect-grid').innerHTML = langs.map(l => `
+                    <button onclick="selectSubOption('${l.name}')" class="group p-4 rounded-2xl bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 text-left transition flex items-center gap-3.5 shadow-2xs active:scale-98">
+                        <div class="w-12 h-9 rounded-lg ${l.bg} flex items-center justify-center shadow-xs group-hover:scale-105 transition flex-shrink-0">
+                            ${l.badge}
+                        </div>
+                        <div class="font-black text-slate-900 text-base">${l.name}</div>
+                    </button>
+                `).join('');
+                return;
+            }
+
+            if (blockType === '專輯') {
+                subStage.classList.remove('hidden');
+                subStage.classList.add('flex');
+                songStage.classList.add('hidden');
+                songStage.classList.remove('flex');
+
+                document.getElementById('subselect-stage-title').innerText = '專輯 › 請選擇專輯';
+                // 彙整所有不重複且非空白的專輯名稱
+                const uniqueAlbums = [...new Set(songs.map(s => (s.album || '').trim()).filter(a => a !== ''))];
+
+                if (uniqueAlbums.length === 0) {
+                    document.getElementById('subselect-grid').innerHTML = `
+                        <div class="col-span-full text-center py-8 text-slate-400 text-xs">
+                            目前尚無已命名的專輯，請先至後臺設定專輯名稱！
+                        </div>
+                    `;
+                } else {
+                    document.getElementById('subselect-grid').innerHTML = uniqueAlbums.map(albumName => {
+                        const coverUrl = albumCovers[albumName];
+                        const coverHtml = coverUrl
+                            ? `<img src="${escapeHtml(coverUrl)}" alt="${escapeHtml(albumName)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="w-full h-full object-cover group-hover:scale-105 transition">
+                               <div style="display:none;" class="w-full h-full bg-purple-500 text-white items-center justify-center text-xl"><i class="fa-solid fa-compact-disc"></i></div>`
+                            : `<div class="w-full h-full bg-purple-500 text-white flex items-center justify-center text-xl group-hover:scale-105 transition"><i class="fa-solid fa-compact-disc"></i></div>`;
+
+                        return `
+                            <button onclick="selectSubOption('${escapeHtml(albumName)}')" class="group p-3 rounded-2xl bg-slate-50 hover:bg-purple-50 border border-slate-200 hover:border-purple-300 text-left transition flex items-center gap-3.5 shadow-2xs active:scale-98">
+                                <div class="w-14 h-14 rounded-xl overflow-hidden flex-shrink-0 border border-purple-200/80 shadow-xs bg-purple-100">
+                                    ${coverHtml}
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <div class="font-black text-slate-900 text-base truncate">${escapeHtml(albumName)}</div>
+                                </div>
+                            </button>
+                        `;
+                    }).join('');
+                }
+                return;
+            }
+
+            // 「單曲」、「全部」、「其他」直接進入歌曲列表階段
+            enterSongStage(blockType, '返回區塊');
+        }
+
+        function selectSubOption(subValue) {
+            currentSubValue = subValue;
+            const backLabel = currentBlockType === '語系' ? '返回語系' : '返回專輯';
+            enterSongStage(`${currentBlockType} › ${subValue}`, backLabel);
+        }
+
+        function enterSongStage(headerTitle, backBtnLabel) {
+            document.getElementById('frontend-category-stage').classList.add('hidden');
+            document.getElementById('frontend-subselect-stage').classList.add('hidden');
+            document.getElementById('frontend-subselect-stage').classList.remove('flex');
+
+            const songStage = document.getElementById('frontend-song-stage');
+            songStage.classList.remove('hidden');
+            songStage.classList.add('flex');
+
+            document.getElementById('active-block-title').innerText = headerTitle;
+            document.getElementById('song-stage-back-label').innerText = backBtnLabel;
+
+            frontendCurrentPage = 1;
+            renderFrontendSongs();
+        }
+
+        function backFromSongStage() {
+            // 若是從「語系」或「專輯」的子項目進入歌曲列表，返回時回到對應的子項目選單
+            if ((currentBlockType === '語系' || currentBlockType === '專輯') && currentSubValue !== null) {
+                selectCategoryBlock(currentBlockType);
+            } else {
+                backToCategoryBlocks();
+            }
+        }
+
+        function backToCategoryBlocks() {
+            currentBlockType = null;
+            currentSubValue = null;
+            document.getElementById('frontend-subselect-stage').classList.add('hidden');
+            document.getElementById('frontend-subselect-stage').classList.remove('flex');
+            document.getElementById('frontend-song-stage').classList.add('hidden');
+            document.getElementById('frontend-song-stage').classList.remove('flex');
+            document.getElementById('frontend-category-stage').classList.remove('hidden');
+        }
+
+        /**
+         * ==================== YouTube 播放器與解析工具 ====================
+         */
+        function extractYouTubeId(url) {
+            if (!url) return null;
+            const trimmed = url.trim();
+            if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+            const regExp = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=|shorts\/)|youtu\.be\/)([^"&?\/\s]{11})/;
+            const match = trimmed.match(regExp);
+            return match ? match[1] : null;
+        }
+
+        window.onYouTubeIframeAPIReady = function () {
+            ytPlayer = new YT.Player('yt-player', {
+                height: '100%',
+                width: '100%',
+                videoId: '',
+                playerVars: {
+                    autoplay: 1,
+                    controls: 1,
+                    rel: 0,
+                    modestbranding: 1,
+                    playsinline: 1
+                },
+                events: {
+                    onReady: () => {
+                        isPlayerReady = true;
+                        ytPlayer.setVolume(playerState.volume);
+                    },
+                    onStateChange: (event) => {
+                        if (event.data === YT.PlayerState.ENDED) {
+                            playNextSong();
+                        } else if (event.data === YT.PlayerState.PLAYING) {
+                            playerState.isPlaying = true;
+                            updatePlayPauseUI();
+                        } else if (event.data === YT.PlayerState.PAUSED) {
+                            playerState.isPlaying = false;
+                            updatePlayPauseUI();
+                        }
+                    }
+                }
+            });
+        };
+
+        /**
+         * ==================== 前臺歌曲篩選、分頁與點播控制 ====================
+         */
+        function resetFrontendPageAndRender() {
+            frontendCurrentPage = 1;
+            renderFrontendSongs();
+        }
+
+        function changeFrontendPage(delta) {
+            frontendCurrentPage += delta;
+            renderFrontendSongs();
+        }
+
+        function renderFrontendSongs() {
+            const listEl = document.getElementById('frontend-song-list');
+            if (!listEl) return;
+
+            const searchInput = document.getElementById('search-input');
+            const keyword = searchInput ? searchInput.value.trim().toLowerCase() : '';
+
+            const filtered = songs.filter(song => {
+                if (currentBlockType === '語系' && currentSubValue) {
+                    if (song.language !== currentSubValue) return false;
+                } else if (currentBlockType === '專輯' && currentSubValue) {
+                    if ((song.album || '').trim() !== currentSubValue) return false;
+                } else if (currentBlockType === '單曲') {
+                    if (song.category !== '單曲') return false;
+                } else if (currentBlockType === '其他') {
+                    if (song.category !== '其他') return false;
+                }
+
+                if (keyword) {
+                    const matchTitle = (song.title || '').toLowerCase().includes(keyword);
+                    const matchAlbum = (song.album || '').toLowerCase().includes(keyword);
+                    return matchTitle || matchAlbum;
+                }
+                return true;
+            });
+
+            const totalItems = filtered.length;
+            const totalPages = Math.max(1, Math.ceil(totalItems / ITEMS_PER_PAGE));
+            if (frontendCurrentPage > totalPages) frontendCurrentPage = totalPages;
+            if (frontendCurrentPage < 1) frontendCurrentPage = 1;
+
+            document.getElementById('filtered-count').innerText = totalItems;
+            document.getElementById('frontend-page-indicator').innerText = `第 ${frontendCurrentPage} / ${totalPages} 頁`;
+            document.getElementById('frontend-page-numbers').innerText = `${frontendCurrentPage} / ${totalPages}`;
+            document.getElementById('btn-fe-prev').disabled = frontendCurrentPage <= 1;
+            document.getElementById('btn-fe-next').disabled = frontendCurrentPage >= totalPages;
+
+            if (totalItems === 0) {
+                listEl.innerHTML = `<div class="text-center py-8 text-slate-400 text-xs">找不到符合條件的歌曲，請嘗試其他關鍵字或分類！</div>`;
+                return;
+            }
+
+            const startIdx = (frontendCurrentPage - 1) * ITEMS_PER_PAGE;
+            const pageItems = filtered.slice(startIdx, startIdx + ITEMS_PER_PAGE);
+
+            listEl.innerHTML = pageItems.map(song => `
+                <div class="group p-3 rounded-2xl bg-slate-50 hover:bg-blue-50/60 border border-slate-200/80 hover:border-bnd-blue/40 transition flex items-center justify-between gap-2.5">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-1.5 flex-wrap mb-1">
+                            <span class="px-2 py-0.5 rounded-md bg-blue-100 text-bnd-blue text-[10px] font-black">${escapeHtml(song.language)}</span>
+                            <span class="px-2 py-0.5 rounded-md bg-slate-200/80 text-slate-700 text-[10px] font-bold">${escapeHtml(song.category)}</span>
+                            ${song.album ? `<span class="px-2 py-0.5 rounded-md bg-purple-100 text-purple-700 text-[10px] font-bold truncate max-w-[120px]">${escapeHtml(song.album)}</span>` : ''}
+                        </div>
+                        <h4 class="font-extrabold text-slate-900 text-sm truncate group-hover:text-bnd-blue transition">${escapeHtml(song.title)}</h4>
+                    </div>
+                    <div class="flex items-center gap-1.5 flex-shrink-0">
+                        <button onclick="requestSong('${song.id}', true)" class="px-2.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-black transition active:scale-95">
+                            插播
+                        </button>
+                        <button onclick="requestSong('${song.id}', false)" class="px-3.5 py-2 rounded-xl bg-bnd-blue hover:bg-blue-700 text-white text-xs font-black shadow-xs transition active:scale-95">
+                            點歌
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function requestSong(songId, isPriority = false) {
+            const song = songs.find(s => s.id === songId);
+            if (!song) return;
+
+            if (!currentSong) {
+                playSongNow(song);
+                showToast(`開始播放：${song.title}`);
+            } else {
+                if (isPriority) {
+                    playQueue.unshift(song);
+                    showToast(`已插播至下一首：${song.title}`);
+                } else {
+                    playQueue.push(song);
+                    showToast(`已加入待播清單：${song.title}`);
+                }
+                renderQueue();
+                broadcastState();
+            }
+        }
+
+        function playSongNow(song) {
+            currentSong = song;
+            document.getElementById('player-placeholder').classList.add('hidden');
+            document.getElementById('current-song-title').innerText = song.title;
+
+            const badge = document.getElementById('current-song-badge');
+            badge.innerText = `${song.language} · ${song.category}${song.album ? ' · ' + song.album : ''}`;
+            badge.classList.remove('hidden');
+
+            const remoteTitle = document.getElementById('remote-now-playing');
+            if (remoteTitle) remoteTitle.innerText = song.title;
+
+            if (isPlayerReady && ytPlayer && typeof ytPlayer.loadVideoById === 'function') {
+                ytPlayer.loadVideoById(song.youtubeId);
+                ytPlayer.setVolume(playerState.volume);
+                ytPlayer.setPlaybackRate(playerState.speed);
+            }
+            playerState.isPlaying = true;
+            updatePlayPauseUI();
+            renderQueue();
+            broadcastState();
+            resetIdleTimer();
+        }
+
+        function playNextSong() {
+            if (playQueue.length > 0) {
+                const next = playQueue.shift();
+                playSongNow(next);
+                showToast(`切換至下一首：${next.title}`);
+            } else {
+                showToast('待播清單目前已無其他歌曲！', 'warning');
+            }
+        }
+
+        function togglePlayPause() {
+            if (!currentSong || !isPlayerReady || !ytPlayer) return;
+            if (playerState.isPlaying) {
+                ytPlayer.pauseVideo();
+            } else {
+                ytPlayer.playVideo();
+            }
+        }
+
+        function updatePlayPauseUI() {
+            const icon = document.getElementById('play-pause-icon');
+            if (!icon) return;
+            icon.className = playerState.isPlaying ? 'fa-solid fa-pause' : 'fa-solid fa-play';
+        }
+
+        function removeFromQueue(index) {
+            playQueue.splice(index, 1);
+            renderQueue();
+            broadcastState();
+        }
+
+        function clearQueue() {
+            playQueue = [];
+            renderQueue();
+            broadcastState();
+            showToast('已清空待播清單');
+        }
+
+        function renderQueue() {
+            const queueListEl = document.getElementById('queue-list');
+            const queueCountEl = document.getElementById('queue-count');
+            if (!queueListEl || !queueCountEl) return;
+
+            queueCountEl.innerText = `${playQueue.length} 首`;
+            if (playQueue.length === 0) {
+                queueListEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">目前待播清單是空的，快去右側點歌吧！</p>`;
+                return;
+            }
+
+            queueListEl.innerHTML = playQueue.map((item, idx) => `
+                <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/70 text-xs">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="w-5 h-5 rounded-md bg-bnd-light text-bnd-blue font-black flex items-center justify-center flex-shrink-0">${idx + 1}</span>
+                        <span class="font-bold text-slate-800 truncate">${escapeHtml(item.title)}</span>
+                    </div>
+                    <button onclick="removeFromQueue(${idx})" class="text-slate-400 hover:text-rose-500 px-1.5 py-0.5 transition" title="移除">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        /**
+         * ==================== QR Code 掃碼與手機遙控器邏輯 ====================
+         */
+        function openQrModal() {
+            const modal = document.getElementById('qr-modal');
+            const canvasEl = document.getElementById('qrcode-canvas');
+            canvasEl.innerHTML = '';
+
+            const remoteUrl = new URL(window.location.href);
+            remoteUrl.searchParams.set('mode', 'remote');
+
+            if (typeof QRCode !== 'undefined') {
+                new QRCode(canvasEl, {
+                    text: remoteUrl.toString(),
+                    width: 180,
+                    height: 180,
+                    colorDark: '#0A1128',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+            }
+            modal.classList.remove('hidden');
+        }
+
+        function closeQrModal() {
+            document.getElementById('qr-modal').classList.add('hidden');
+        }
+
+        function openRemotePreviewWindow() {
+            const remoteUrl = new URL(window.location.href);
+            remoteUrl.searchParams.set('mode', 'remote');
+            window.open(remoteUrl.toString(), '_blank', 'width=430,height=820');
+        }
+
+        function sendRemoteCommand(cmd, payload = null) {
+            applyRemoteCommand(cmd, payload);
+            if (syncChannel) {
+                syncChannel.postMessage({ type: 'REMOTE_CMD', cmd, payload });
+            }
+        }
+
+        function applyRemoteCommand(cmd, payload = null) {
+            switch (cmd) {
+                case 'TOGGLE_PLAY':
+                    togglePlayPause();
+                    break;
+                case 'NEXT_SONG':
+                    playNextSong();
+                    break;
+                case 'VOL_UP':
+                    playerState.volume = Math.min(100, playerState.volume + 10);
+                    if (isPlayerReady && ytPlayer) ytPlayer.setVolume(playerState.volume);
+                    break;
+                case 'VOL_DOWN':
+                    playerState.volume = Math.max(0, playerState.volume - 10);
+                    if (isPlayerReady && ytPlayer) ytPlayer.setVolume(playerState.volume);
+                    break;
+                case 'KEY_UP':
+                    playerState.keyShift = Math.min(6, playerState.keyShift + 1);
+                    break;
+                case 'KEY_DOWN':
+                    playerState.keyShift = Math.max(-6, playerState.keyShift - 1);
+                    break;
+                case 'KEY_RESET':
+                    playerState.keyShift = 0;
+                    break;
+                case 'SPEED_UP':
+                    playerState.speed = Math.min(1.5, Number((playerState.speed + 0.1).toFixed(1)));
+                    if (isPlayerReady && ytPlayer) ytPlayer.setPlaybackRate(playerState.speed);
+                    break;
+                case 'SPEED_DOWN':
+                    playerState.speed = Math.max(0.7, Number((playerState.speed - 0.1).toFixed(1)));
+                    if (isPlayerReady && ytPlayer) ytPlayer.setPlaybackRate(playerState.speed);
+                    break;
+                case 'SPEED_RESET':
+                    playerState.speed = 1.0;
+                    if (isPlayerReady && ytPlayer) ytPlayer.setPlaybackRate(1.0);
+                    break;
+                case 'REQUEST_SONG':
+                    if (payload && payload.songId) {
+                        requestSong(payload.songId, !!payload.isPriority);
+                    }
+                    break;
+            }
+            updateAudioStatusDisplays();
+        }
+
+        function updateAudioStatusDisplays() {
+            const keyText = playerState.keyShift === 0
+                ? '原調 (0)'
+                : (playerState.keyShift > 0 ? `升 ${playerState.keyShift} Key (+${playerState.keyShift})` : `降 ${Math.abs(playerState.keyShift)} Key (${playerState.keyShift})`);
+
+            const volEl = document.getElementById('status-volume');
+            const keyEl = document.getElementById('status-key');
+            const speedEl = document.getElementById('status-speed');
+            if (volEl) volEl.innerText = `${playerState.volume}%`;
+            if (keyEl) keyEl.innerText = keyText;
+            if (speedEl) speedEl.innerText = `${playerState.speed.toFixed(1)}x`;
+
+            const rVol = document.getElementById('remote-vol-display');
+            const rKey = document.getElementById('remote-key-display');
+            const rSpeed = document.getElementById('remote-speed-display');
+            if (rVol) rVol.innerText = `${playerState.volume}%`;
+            if (rKey) rKey.innerText = keyText;
+            if (rSpeed) rSpeed.innerText = `${playerState.speed.toFixed(1)}x`;
+        }
+
+        function resetRemotePageAndRender() {
+            remoteCurrentPage = 1;
+            renderRemoteSongList();
+        }
+
+        function changeRemotePage(delta) {
+            remoteCurrentPage += delta;
+            renderRemoteSongList();
+        }
+
+        function renderRemoteSongList() {
+            const listEl = document.getElementById('remote-song-list');
+            if (!listEl) return;
+
+            const searchInput = document.getElementById('remote-search-input');
+            const keyword = searchInput ? searchInput.value.trim().toLowerCase() : '';
+            const filtered = keyword
+                ? songs.filter(s => (s.title || '').toLowerCase().includes(keyword) || (s.album || '').toLowerCase().includes(keyword))
+                : songs;
+
+            const totalItems = filtered.length;
+            const totalPages = Math.max(1, Math.ceil(totalItems / ITEMS_PER_PAGE));
+            if (remoteCurrentPage > totalPages) remoteCurrentPage = totalPages;
+            if (remoteCurrentPage < 1) remoteCurrentPage = 1;
+
+            const pageInfo = document.getElementById('remote-page-info');
+            if (pageInfo) pageInfo.innerText = `${remoteCurrentPage} / ${totalPages} 頁`;
+            const prevBtn = document.getElementById('btn-rm-prev');
+            const nextBtn = document.getElementById('btn-rm-next');
+            if (prevBtn) prevBtn.disabled = remoteCurrentPage <= 1;
+            if (nextBtn) nextBtn.disabled = remoteCurrentPage >= totalPages;
+
+            if (totalItems === 0) {
+                listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">找不到符合的歌曲</p>`;
+                return;
+            }
+
+            const startIdx = (remoteCurrentPage - 1) * ITEMS_PER_PAGE;
+            const pageItems = filtered.slice(startIdx, startIdx + ITEMS_PER_PAGE);
+
+            listEl.innerHTML = pageItems.map(song => `
+                <div class="p-2.5 rounded-xl bg-slate-800/90 border border-slate-700/80 flex items-center justify-between gap-2">
+                    <div class="min-w-0 flex-1">
+                        <p class="text-xs font-bold text-white truncate">${escapeHtml(song.title)}</p>
+                        <p class="text-[10px] text-slate-400">${escapeHtml(song.language)} · ${escapeHtml(song.category)}</p>
+                    </div>
+                    <div class="flex items-center gap-1 flex-shrink-0">
+                        <button onclick="sendRemoteCommand('REQUEST_SONG', { songId: '${song.id}', isPriority: true })" class="px-2 py-1.5 rounded-lg bg-amber-500/20 text-amber-300 text-[11px] font-bold">插播</button>
+                        <button onclick="sendRemoteCommand('REQUEST_SONG', { songId: '${song.id}', isPriority: false })" class="px-2.5 py-1.5 rounded-lg bg-bnd-blue text-white text-[11px] font-bold">點歌</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        /**
+         * ==================== 後臺管理系統邏輯 (透過 Firebase 雲端即時儲存與同步) ====================
+         */
+        async function saveInfoContent() {
+            const reminderText = document.getElementById('backend-info-reminder-input').value.trim();
+            const disclaimerText = document.getElementById('backend-info-disclaimer-input').value.trim();
+            if (!reminderText && !disclaimerText) {
+                showToast('說明內容不能全部為空！', 'warning');
+                return;
+            }
+            infoContentState = {
+                reminder: reminderText,
+                disclaimer: disclaimerText
+            };
+            applyInfoContentToUI();
+
+            if (currentFirebaseUser && db) {
+                try {
+                    const infoDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'ktv_settings', 'info_content');
+                    await setDoc(infoDocRef, infoContentState);
+                    showToast('說明區塊內容已更新至雲端並同步至前臺！');
+                } catch (err) {
+                    console.error('儲存說明內容失敗：', err);
+                    showToast('雲端儲存失敗，請稍後再試', 'error');
+                }
+            }
+        }
+
+        /**
+         * 處理本機上傳圖片並自動裁切壓縮成方形專輯封面 (300x300)
+         */
+        function processImageFileToDataUrl(file, callback) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const size = 300;
+                    canvas.width = size;
+                    canvas.height = size;
+                    const ctx = canvas.getContext('2d');
+                    const minSide = Math.min(img.width, img.height);
+                    const sx = (img.width - minSide) / 2;
+                    const sy = (img.height - minSide) / 2;
+                    ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+                    callback(canvas.toDataURL('image/jpeg', 0.85));
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function updateFormCoverPreview(url) {
+            const previewImg = document.getElementById('form-album-cover-preview');
+            const fallbackIcon = document.getElementById('form-album-cover-icon');
+            const trimmed = (url || '').trim();
+            if (trimmed) {
+                previewImg.src = trimmed;
+                previewImg.classList.remove('hidden');
+                fallbackIcon.classList.add('hidden');
+            } else {
+                previewImg.src = '';
+                previewImg.classList.add('hidden');
+                fallbackIcon.classList.remove('hidden');
+            }
+        }
+
+        function syncAlbumCoverPreviewFromInput() {
+            const albumName = document.getElementById('input-album').value.trim();
+            if (albumName && albumCovers[albumName]) {
+                document.getElementById('input-album-cover').value = albumCovers[albumName];
+                updateFormCoverPreview(albumCovers[albumName]);
+            }
+        }
+
+        function handleAlbumFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            processImageFileToDataUrl(file, (dataUrl) => {
+                document.getElementById('input-album-cover').value = dataUrl;
+                updateFormCoverPreview(dataUrl);
+                showToast('專輯照片已載入，儲存歌曲後將同步至雲端！');
+            });
+        }
+
+        async function updateAlbumCoverDirect(albumName, newUrl) {
+            const trimmed = (newUrl || '').trim();
+            if (trimmed) {
+                albumCovers[albumName] = trimmed;
+            } else {
+                delete albumCovers[albumName];
+            }
+            renderBackendAlbumCovers();
+
+            if (currentFirebaseUser && db) {
+                try {
+                    const albumDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'ktv_settings', 'album_covers');
+                    await setDoc(albumDocRef, { covers: albumCovers });
+                    showToast(`已更新專輯「${albumName}」封面照片並同步至雲端！`);
+                } catch (err) {
+                    console.error('更新專輯封面失敗：', err);
+                    showToast('專輯封面雲端儲存失敗', 'error');
+                }
+            }
+        }
+
+        function handleDirectAlbumCardUpload(event, albumName) {
+            const file = event.target.files[0];
+            if (!file) return;
+            processImageFileToDataUrl(file, (dataUrl) => {
+                updateAlbumCoverDirect(albumName, dataUrl);
+            });
+        }
+
+        function renderBackendAlbumCovers() {
+            const grid = document.getElementById('backend-album-covers-grid');
+            if (!grid) return;
+
+            const uniqueAlbums = [...new Set(songs.map(s => (s.album || '').trim()).filter(a => a !== ''))];
+            if (uniqueAlbums.length === 0) {
+                grid.innerHTML = `<p class="col-span-full text-xs text-slate-400 py-4 text-center">目前尚未建立任何專輯名稱，請在上方新增歌曲時填入專輯名稱。</p>`;
+                return;
+            }
+
+            grid.innerHTML = uniqueAlbums.map(albumName => {
+                const coverUrl = albumCovers[albumName] || '';
+                const safeAttrName = escapeHtml(albumName);
+                const jsSafeName = albumName.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+
+                return `
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex flex-col gap-2.5">
+                        <div class="flex items-center gap-3">
+                            <div class="w-14 h-14 rounded-xl bg-purple-100 border border-purple-200 overflow-hidden flex-shrink-0 flex items-center justify-center">
+                                ${coverUrl
+                                    ? `<img src="${escapeHtml(coverUrl)}" alt="${safeAttrName}" class="w-full h-full object-cover">`
+                                    : `<i class="fa-solid fa-compact-disc text-purple-400 text-xl"></i>`
+                                }
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-sm font-black text-slate-900 truncate">${safeAttrName}</p>
+                                <label class="mt-1 inline-flex items-center gap-1 cursor-pointer px-2.5 py-1 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-800 text-[11px] font-bold transition">
+                                    <i class="fa-solid fa-upload"></i> 上傳本機照片
+                                    <input type="file" accept="image/*" onchange="handleDirectAlbumCardUpload(event, '${jsSafeName}')" class="hidden">
+                                </label>
+                            </div>
+                        </div>
+                        <input type="text" value="${escapeHtml(coverUrl)}" onchange="updateAlbumCoverDirect('${jsSafeName}', this.value)" placeholder="或在此貼上專輯圖片網址..." class="w-full px-2.5 py-1.5 bg-white border border-slate-200 focus:border-bnd-blue rounded-lg text-[11px] outline-none">
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function handleSongSubmit(event) {
+            event.preventDefault();
+
+            const editId = document.getElementById('edit-song-id').value;
+            const title = document.getElementById('input-title').value.trim();
+            const url = document.getElementById('input-url').value.trim();
+            const language = document.getElementById('input-lang').value;
+            const category = document.getElementById('input-category').value;
+            const album = document.getElementById('input-album').value.trim();
+            const albumCover = document.getElementById('input-album-cover').value.trim();
+
+            const youtubeId = extractYouTubeId(url);
+            if (!youtubeId) {
+                showToast('無法辨識的 YouTube 連結，請確認網址格式正確！', 'error');
+                return;
+            }
+
+            if (!currentFirebaseUser || !db) {
+                showToast('雲端連線尚未就緒，請稍候再試！', 'warning');
+                return;
+            }
+
+            try {
+                if (album && albumCover) {
+                    albumCovers[album] = albumCover;
+                    const albumDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'ktv_settings', 'album_covers');
+                    await setDoc(albumDocRef, { covers: albumCovers });
+                }
+
+                if (editId) {
+                    const songDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'ktv_songs', editId);
+                    await updateDoc(songDocRef, { title, url, youtubeId, language, category, album });
+                    showToast(`已更新雲端歌曲：${title}`);
+                } else {
+                    const newId = 'bnd-' + Date.now();
+                    const songDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'ktv_songs', newId);
+                    await setDoc(songDocRef, {
+                        id: newId,
+                        title,
+                        url,
+                        youtubeId,
+                        language,
+                        category,
+                        album,
+                        createdAt: Date.now()
+                    });
+                    backendCurrentPage = 1;
+                    showToast(`已成功上架至雲端並即時同步前臺：${title}`);
+                }
+
+                resetSongForm();
+            } catch (err) {
+                console.error('儲存歌曲至雲端失敗：', err);
+                showToast('儲存歌曲失敗，請檢查網路狀態！', 'error');
+            }
+        }
+
+        function editSong(songId) {
+            const song = songs.find(s => s.id === songId);
+            if (!song) return;
+
+            document.getElementById('edit-song-id').value = song.id;
+            document.getElementById('input-title').value = song.title;
+            document.getElementById('input-url').value = song.url;
+            document.getElementById('input-lang').value = song.language;
+            document.getElementById('input-category').value = song.category;
+            document.getElementById('input-album').value = song.album || '';
+
+            const existingCover = song.album ? (albumCovers[song.album] || '') : '';
+            document.getElementById('input-album-cover').value = existingCover;
+            updateFormCoverPreview(existingCover);
+
+            document.getElementById('form-title').innerHTML = `
+                <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center">
+                    <i class="fa-solid fa-pen"></i>
+                </span>
+                <span>編輯歌曲資料</span>
+            `;
+            document.getElementById('submit-song-btn').innerHTML = `<i class="fa-solid fa-check"></i><span>儲存修改並同步</span>`;
+            document.getElementById('cancel-edit-btn').classList.remove('hidden');
+
+            document.getElementById('song-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        async function deleteSong(songId) {
+            const target = songs.find(s => s.id === songId);
+            if (!target) return;
+
+            if (!currentFirebaseUser || !db) {
+                showToast('雲端連線尚未就緒，請稍候再試！', 'warning');
+                return;
+            }
+
+            try {
+                const songDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'ktv_songs', songId);
+                await deleteDoc(songDocRef);
+                showToast(`已從雲端刪除歌曲：${target.title}`);
+            } catch (err) {
+                console.error('刪除雲端歌曲失敗：', err);
+                showToast('刪除歌曲失敗，請稍後再試！', 'error');
+            }
+        }
+
+        function resetSongForm() {
+            document.getElementById('song-form').reset();
+            document.getElementById('edit-song-id').value = '';
+            document.getElementById('input-album-cover').value = '';
+            updateFormCoverPreview('');
+            document.getElementById('form-title').innerHTML = `
+                <span class="w-8 h-8 rounded-xl bg-bnd-light text-bnd-blue flex items-center justify-center">
+                    <i class="fa-solid fa-plus"></i>
+                </span>
+                <span>新增 KTV 歌曲至前臺</span>
+            `;
+            document.getElementById('submit-song-btn').innerHTML = `<i class="fa-solid fa-cloud-arrow-up"></i><span>立即上架至前臺</span>`;
+            document.getElementById('cancel-edit-btn').classList.add('hidden');
+        }
+
+        function changeBackendPage(delta) {
+            backendCurrentPage += delta;
+            renderBackendTable();
+        }
+
+        function renderBackendTable() {
+            const tbody = document.getElementById('backend-song-table');
+            const totalItems = songs.length;
+            const totalPages = Math.max(1, Math.ceil(totalItems / ITEMS_PER_PAGE));
+            if (backendCurrentPage > totalPages) backendCurrentPage = totalPages;
+            if (backendCurrentPage < 1) backendCurrentPage = 1;
+
+            document.getElementById('backend-total-count').innerText = `${totalItems} 首`;
+            document.getElementById('backend-page-indicator').innerText = `第 ${backendCurrentPage} / ${totalPages} 頁 (每頁上限 10 首)`;
+            document.getElementById('backend-page-numbers').innerText = `第 ${backendCurrentPage} 頁 / 共 ${totalPages} 頁`;
+            document.getElementById('btn-be-prev').disabled = backendCurrentPage <= 1;
+            document.getElementById('btn-be-next').disabled = backendCurrentPage >= totalPages;
+
+            if (totalItems === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center py-8 text-slate-400 text-xs">目前曲庫尚無歌曲，請使用上方表單新增！</td></tr>`;
+                return;
+            }
+
+            const startIdx = (backendCurrentPage - 1) * ITEMS_PER_PAGE;
+            const paginatedSongs = songs.slice(startIdx, startIdx + ITEMS_PER_PAGE);
+
+            tbody.innerHTML = paginatedSongs.map(song => `
+                <tr class="hover:bg-slate-50/80 transition">
+                    <td class="py-3 px-3 font-bold text-slate-900">${escapeHtml(song.title)}</td>
+                    <td class="py-3 px-3"><span class="px-2 py-0.5 rounded-md bg-blue-50 text-bnd-blue text-xs font-bold">${escapeHtml(song.language)}</span></td>
+                    <td class="py-3 px-3"><span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs font-bold">${escapeHtml(song.category)}</span></td>
+                    <td class="py-3 px-3 text-slate-600 text-xs">${song.album ? escapeHtml(song.album) : '<span class="text-slate-300">—</span>'}</td>
+                    <td class="py-3 px-3 font-mono text-xs text-slate-500">${escapeHtml(song.youtubeId)}</td>
+                    <td class="py-3 px-3 text-right whitespace-nowrap space-x-1">
+                        <button onclick="editSong('${song.id}')" class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-bold transition">
+                            <i class="fa-solid fa-pen"></i> 編輯
+                        </button>
+                        <button onclick="deleteSong('${song.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition">
+                            <i class="fa-solid fa-trash"></i> 刪除
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        /**
+         * ==================== 跨分頁即時連動機制 ====================
+         */
+        function broadcastState() {
+            if (!syncChannel) return;
+            syncChannel.postMessage({
+                type: 'SYNC_STATE',
+                payload: { currentSong, playQueue, playerState }
+            });
+        }
+
+        function setupCrossTabSync() {
+            if (!syncChannel) return;
+            syncChannel.onmessage = (event) => {
+                const { type, cmd, payload } = event.data;
+                if (type === 'REMOTE_CMD') {
+                    applyRemoteCommand(cmd, payload);
+                } else if (type === 'SYNC_STATE') {
+                    currentSong = payload.currentSong;
+                    if (payload.playQueue) {
+                        playQueue = payload.playQueue;
+                        renderQueue();
+                    }
+                    if (payload.playerState) {
+                        playerState = payload.playerState;
+                        updateAudioStatusDisplays();
+                    }
+                    const remoteTitle = document.getElementById('remote-now-playing');
+                    if (remoteTitle && currentSong) {
+                        remoteTitle.innerText = currentSong.title;
+                    }
+                }
+            };
+        }
+
+        /**
+         * ==================== 掛載全域函式供 HTML 事件屬性呼叫 ====================
+         */
+        Object.assign(window, {
+            switchTab,
+            openQrModal,
+            closeQrModal,
+            openRemotePreviewWindow,
+            playNextSong,
+            togglePlayPause,
+            openInfoModal,
+            closeInfoModal,
+            requestBackendAccess,
+            closeLoginModal,
+            handleAdminLogin,
+            logoutBackend,
+            selectCategoryBlock,
+            selectSubOption,
+            backFromSongStage,
+            backToCategoryBlocks,
+            resetFrontendPageAndRender,
+            changeFrontendPage,
+            requestSong,
+            removeFromQueue,
+            clearQueue,
+            sendRemoteCommand,
+            resetRemotePageAndRender,
+            changeRemotePage,
+            saveInfoContent,
+            handleSongSubmit,
+            editSong,
+            deleteSong,
+            resetSongForm,
+            changeBackendPage,
+            syncAlbumCoverPreviewFromInput,
+            updateFormCoverPreview,
+            handleAlbumFileUpload,
+            updateAlbumCoverDirect,
+            handleDirectAlbumCardUpload
+        });
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            const toast = document.createElement('div');
+            const bgClass = type === 'error'
+                ? 'bg-rose-600'
+                : (type === 'warning' ? 'bg-amber-600' : 'bg-slate-900');
+
+            toast.className = `${bgClass} text-white text-xs font-bold px-4 py-3 rounded-2xl shadow-xl border border-white/10 transition-all duration-300 flex items-center gap-2`;
+            toast.innerHTML = `<i class="fa-solid fa-circle-check text-blue-400"></i><span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 2600);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>
